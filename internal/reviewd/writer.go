@@ -85,6 +85,7 @@ func writeFileAtomic(path string, data []byte, permission os.FileMode) error {
 	tempName := temp.Name()
 
 	if _, err := temp.Write(data); err != nil {
+		//cqrs-lint:ignore(C023) best-effort cleanup — the write error is the cause being returned and tempName is removed right below
 		_ = temp.Close()
 		_ = os.Remove(tempName)
 
@@ -151,5 +152,6 @@ func trimDashes(runes []rune) []rune {
 		end--
 	}
 
+	//cqrs-lint:ignore(F024) false positive — this slices a rune buffer while sanitizing a project name, not rows in a store; the writer owns no database
 	return runes[start:end]
 }

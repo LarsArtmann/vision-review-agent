@@ -105,6 +105,7 @@ func copyFileAtomic(src, target string) error {
 	tempName := temp.Name()
 
 	if _, err := io.Copy(temp, source); err != nil {
+		//cqrs-lint:ignore(C023) best-effort cleanup — the copy error is the cause being returned and tempName is removed right below
 		_ = temp.Close()
 
 		_ = os.Remove(tempName)

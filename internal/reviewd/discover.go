@@ -148,6 +148,7 @@ func accumulateDir(found map[string]*projectAccumulator, root, dir string) error
 		project.dirs[dir] = map[string]int{}
 	}
 
+	//cqrs-lint:ignore(F025) false positive — this counts image files per extension from a directory listing (os.ReadDir); the daemon owns no SQL store
 	for extension, count := range images {
 		project.dirs[dir][extension] += count
 	}

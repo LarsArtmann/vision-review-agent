@@ -126,6 +126,7 @@ func (p *Pipeline) Pass(ctx context.Context, projects map[string][]string) (Pass
 		return result, fmt.Errorf("pass aborted, blob store not writable: %w", err)
 	}
 
+	//cqrs-lint:ignore(F023) false positive — this sorts the project names from config.json for deterministic pass order; the pipeline's rows are filesystem scans, not SQL rows
 	for _, project := range slices.Sorted(maps.Keys(projects)) {
 		if err := ctx.Err(); err != nil {
 			errs = append(errs, fmt.Errorf("project %s: skipped, pass context done: %w", project, err))
