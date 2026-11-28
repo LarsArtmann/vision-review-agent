@@ -179,9 +179,9 @@ v0.45.2). Root causes, both verified at source level:
    key regimes: branded-ID values for keys/comparisons/parsing go
    through `.Get()` (`parseStreamAddress`, INDEX sort,
    `TestViewStreamID` pins the `.Get()` form; cqrs-lint C044 is the
-   tripwire). Upstream defect filed against go-cqrs-lite; its own
-   `StreamRef.StreamKey()` doc says the display form must never reach
-   a database.
+   tripwire). Upstream defect filed against go-cqrs-lite
+   (LarsArtmann/go-cqrs-lite#162); its own `StreamRef.StreamKey()` doc
+   says the display form must never reach a database.
 2. **fantasy v0.46.0 aborts an agent step when the context dies
    post-call** ("stop a canceled run rather than looping back"). The
    daemon's pinned contract is the opposite: a review whose model call
