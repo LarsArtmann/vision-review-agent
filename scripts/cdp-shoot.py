@@ -22,6 +22,7 @@ Usage:
 """
 
 import base64
+import contextlib
 import json
 import os
 import secrets
@@ -217,7 +218,7 @@ def wait_devtools(deadline=30):
     while time.time() < end:
         try:
             return http_json("/json/version")
-        except Exception:
+        except Exception:  # noqa: BLE001 -- warmup retries any endpoint error; the deadline raises TimeoutError below
             time.sleep(0.3)
     raise TimeoutError("devtools endpoint never came up")
 
@@ -339,14 +340,11 @@ def shoot(
                     results.append((name, len(data), height))
                     print(f"  shot {project}/{name} ({len(data)}B, docH={height})")
         finally:
-            try:
+            # Teardown is best-effort: a dead socket or tab must not fail the shot.
+            with contextlib.suppress(Exception):
                 cdp.ws.sock.close()
-            except Exception:
-                pass
-            try:
+            with contextlib.suppress(Exception):
                 http_json(f"/json/close/{target['id']}")
-            except Exception:
-                pass
     return results
 
 
@@ -419,7 +417,7 @@ def main():
                     if size < 8000:
                         print(f"  VERIFY-FAIL {proj}/{name}: only {size}B")
                         fail += 1
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 -- keep auditing the fleet when one project fails
                 print(f"  FAIL {proj}: {e}")
                 fail += 1
     finally:

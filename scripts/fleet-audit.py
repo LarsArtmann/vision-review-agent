@@ -45,7 +45,7 @@ def fetch(url, method="GET"):
             return r.status, dict(r.headers), r.read(400_000).decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         return e.code, dict(e.headers), ""
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 -- a failed site degrades to (0, {}, reason); the audit continues
         return 0, {}, str(e)
 
 

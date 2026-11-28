@@ -72,7 +72,7 @@ def fetch(url):
     try:
         with urllib.request.urlopen(req, timeout=15, context=CTX) as r:
             return r.status, r.read().decode("utf-8", "replace")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 -- a failed fetch degrades to (0, reason); the audit continues
         return 0, str(e)
 
 
@@ -83,9 +83,10 @@ def gh(path):
             capture_output=True,
             text=True,
             timeout=20,
+            check=False,
         )
         return json.loads(out.stdout) if out.returncode == 0 else None
-    except Exception:
+    except Exception:  # noqa: BLE001 -- gh missing or failing must not crash the audit; None means UNKNOWN
         return None
 
 
@@ -113,7 +114,7 @@ def main():
             print(
                 f"{name}: stars claimed={sorted(set(claims))} live=UNKNOWN (gh api failed)"
             )
-        vers = sorted(set(m.group(1) for m in VER_PAT.finditer(html)))
+        vers = sorted({m.group(1) for m in VER_PAT.finditer(html)})
         if vers:
             print(f"{name}: version strings on page: {vers[:4]}")
     print("\n=== staleness problems ===")

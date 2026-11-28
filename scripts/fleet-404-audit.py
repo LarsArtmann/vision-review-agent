@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 import json
 import random
 import re
@@ -34,7 +35,7 @@ def get(url):
             return r.status, r.read()
     except urllib.error.HTTPError as e:
         return e.code, b""
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 -- a failed site degrades to (None, reason); the audit continues
         return None, str(e).encode()
 
 
@@ -63,4 +64,5 @@ for s in SITES:
         "themeColor": theme,
     }
     print(s, res[s], flush=True)
-json.dump(res, open("/tmp/vra/audit404_meta.json", "w"), indent=1)
+with open("/tmp/vra/audit404_meta.json", "w") as f:
+    json.dump(res, f, indent=1)
