@@ -68,7 +68,7 @@ func (v ViewState) UpdatedAt() time.Time {
 // ApplyViewState folds one event into a view state. Unknown event types are
 // ignored so old logs stay replayable after new event kinds appear.
 //
-//cqrs-lint:ignore(B005) the switch-with-default is deliberate: the fold tolerates unknown event kinds (decision D1, 2026-10-31); decider.StrictApply would error on newer journals and break lifetime replayability
+// cqrs-lint:ignore(B005) the switch-with-default is deliberate: the fold tolerates unknown event kinds (decision D1, 2026-10-31); decider.StrictApply would error on newer journals and break lifetime replayability
 func ApplyViewState(state ViewState, evt event.Event) (ViewState, error) {
 	switch evt.Type() {
 	case EventViewCaptured:
