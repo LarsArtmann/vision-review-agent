@@ -2,8 +2,7 @@ package main
 
 import (
 	"context"
-	"encoding/json/jsontext"
-	"encoding/json/v2"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -533,9 +532,10 @@ func writeDoctorReport(checks []doctorCheck, failed int, stdout io.Writer) error
 		report.Checks = append(report.Checks, doctorCheckReport{Name: check.name, OK: check.ok, Detail: check.detail})
 	}
 
-	encoder := jsontext.NewEncoder(stdout, jsontext.WithIndent("  "))
+	encoder := json.NewEncoder(stdout)
+	encoder.SetIndent("", "  ")
 
-	if err := json.MarshalEncode(encoder, report); err != nil {
+	if err := encoder.Encode(report); err != nil {
 		return fmt.Errorf("encode doctor report: %w", err)
 	}
 
