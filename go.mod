@@ -4,7 +4,7 @@ go 1.27.3
 
 require (
 	charm.land/catwalk v0.52.86
-	charm.land/fantasy v0.46.0
+	charm.land/fantasy v0.45.2
 	github.com/larsartmann/go-branded-id v0.7.0
 	github.com/larsartmann/go-codec v0.3.2
 	github.com/larsartmann/go-cqrs-lite/decider/v4 v4.7.1
