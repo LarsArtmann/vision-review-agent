@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	//cqrs-lint:ignore(F032) wiring blocked upstream as of 2026-11-28: every importable catalog/v4 release requires id/v4 >= v4.7.1, whose StreamMarker Name() makes String() render the prefixed display form that storage/bbolt bakes into journal keys — pre-bump journals become unreadable (golden-journal gate). Wire the catalog once upstream keys by StreamRef.StreamKey()
 	"github.com/larsartmann/go-cqrs-lite/event/v4"
 	cqrsid "github.com/larsartmann/go-cqrs-lite/id/v4"
 )

@@ -206,6 +206,7 @@ func sortedSuggestions(found map[string]*projectAccumulator) []SuggestedProject 
 		suggestions = append(suggestions, suggestionOf(project))
 	}
 
+	//cqrs-lint:ignore(F022) false positive — suggestions accumulate from a filesystem walk and the sort orders a handful of config suggestions; no SQL store exists
 	slices.SortFunc(suggestions, func(a, b SuggestedProject) int {
 		return strings.Compare(a.Name, b.Name)
 	})
