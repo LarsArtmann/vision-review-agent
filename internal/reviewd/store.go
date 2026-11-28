@@ -67,6 +67,8 @@ func (v ViewState) UpdatedAt() time.Time {
 
 // ApplyViewState folds one event into a view state. Unknown event types are
 // ignored so old logs stay replayable after new event kinds appear.
+//
+//cqrs-lint:ignore(B005) the switch-with-default is deliberate: the fold tolerates unknown event kinds (decision D1, 2026-10-31); decider.StrictApply would error on newer journals and break lifetime replayability
 func ApplyViewState(state ViewState, evt event.Event) (ViewState, error) {
 	switch evt.Type() {
 	case EventViewCaptured:
@@ -93,6 +95,7 @@ func ApplyViewState(state ViewState, evt event.Event) (ViewState, error) {
 		state.LastReview = &review
 		state.Reviews++
 	case EventViewCompared:
+		//cqrs-lint:ignore(C010) the payload is unused by design — the fold only counts the comparison; the error IS checked on the next line
 		_, err := event.DecodePayloadAuto[Compared](evt)
 		if err != nil {
 			return state, fmt.Errorf("decode %s: %w", EventViewCompared, err)
@@ -170,7 +173,7 @@ func JournalLockHeld(path string, within time.Duration) bool {
 		return errors.Is(err, bbolterrors.ErrTimeout)
 	}
 
-	_ = db.Close()
+	defer func() { _ = db.Close() }()
 
 	return false
 }
@@ -209,6 +212,8 @@ func OpenStore(path string, logger *slog.Logger) (*Store, error) {
 		return nil, fmt.Errorf("open event store %s: %w", path, err)
 	}
 
+	//cqrs-lint:ignore(A017,B025) snapshots and state caches are declined with measured evidence: streams are per-view and short, replay costs ~15.6 ms/1k events (docs/status/2026-09-07_22-15_perf-baseline-m14.md); revisit triggers live in docs/DEPS.md
+	//cqrs-lint:ignore(B013) the daemon appends domain events directly from the pipeline pass — there are no commands to correlate; traceability lives in the payloads (Capture.SourcePath, Compared SHA pair)
 	repo, err := decider.NewRepository(backend.EventStore(), nil, decider.Decider[ViewState]{
 		Initial: initialViewState(),
 		Apply:   ApplyViewState,
