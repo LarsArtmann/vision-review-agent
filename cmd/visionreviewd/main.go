@@ -21,7 +21,7 @@ import (
 
 // version is the daemon version string. It is a var (not a const) so release
 // tooling can override it at build time via -ldflags "-X main.version=...".
-var version = "0.8.0-dev"
+var version = "0.8.0"
 
 // Exit codes: usage errors are distinguishable from runtime failures so
 // scripts can treat 2 as "operator fixable" and 1 as "something broke".
