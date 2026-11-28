@@ -122,8 +122,11 @@ func TestViewStreamID(t *testing.T) {
 		t.Fatalf("ViewStreamID: %v", err)
 	}
 
-	if got := streamID.String(); got != "discordsync:Settings--dark--desktop" {
-		t.Fatalf("stream ID = %q, want %q", got, "discordsync:Settings--dark--desktop")
+	// Get() is the storage-facing value: journal keys are built from it, so
+	// the "<project>:<viewKey>" contract is pinned on the bare form, never
+	// the branded display form String() renders (id v4.7+ prefixes it).
+	if got := streamID.Get(); got != "discordsync:Settings--dark--desktop" {
+		t.Fatalf("stream ID value = %q, want %q", got, "discordsync:Settings--dark--desktop")
 	}
 }
 

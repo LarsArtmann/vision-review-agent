@@ -212,8 +212,7 @@ func OpenStore(path string, logger *slog.Logger) (*Store, error) {
 		return nil, fmt.Errorf("open event store %s: %w", path, err)
 	}
 
-	//cqrs-lint:ignore(A017,B025) snapshots and state caches are declined with measured evidence: streams are per-view and short, replay costs ~15.6 ms/1k events (docs/status/2026-09-07_22-15_perf-baseline-m14.md); revisit triggers live in docs/DEPS.md
-	//cqrs-lint:ignore(B013) the daemon appends domain events directly from the pipeline pass — there are no commands to correlate; traceability lives in the payloads (Capture.SourcePath, Compared SHA pair)
+	//cqrs-lint:ignore(A017,B025,B013) snapshots/state caches are declined with measured evidence (streams are per-view and short; replay ~15.6 ms/1k events — docs/status/2026-09-07_22-15_perf-baseline-m14.md; revisit triggers in docs/DEPS.md), and the daemon appends domain events straight from the pipeline pass, so there are no commands to correlate — traceability lives in the payloads
 	repo, err := decider.NewRepository(backend.EventStore(), nil, decider.Decider[ViewState]{
 		Initial: initialViewState(),
 		Apply:   ApplyViewState,
