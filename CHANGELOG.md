@@ -8,6 +8,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- Nothing yet.
+
+### Changed
+
+- Nothing yet.
+
+### Fixed
+
+- Nothing yet.
+
+## [0.8.0] - 2026-11-28
+
+### Added
+
 - **sd_notify watchdog** — `run` announces `READY=1` at startup and pings
   `WATCHDOG=1` from a background heartbeat at half the negotiated
   `WATCHDOG_USEC` budget (spans whole passes: a slow model call is progress,
@@ -115,6 +129,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   `defaultIDs`) plus the `-config` flag shared via `newConfigFlagSet`;
   re-baselined under art-dupl v0.7 (5 accepted idiom-level groups at `-t 2`,
   0 at `-t 3`). See `docs/DUPLICATION_POLICY.md`.
+- **BREAKING: `ModelInfo.ID` is now `vision.ModelID`** — a branded type
+  (`github.com/larsartmann/go-branded-id`) instead of `string`; `catalog`,
+  `vision`, and `reviewd` each carry their own branded `ModelID`. Read the
+  value with `.ID.Get()`. Zero-value `ModelInfo{}` literals are unaffected.
+- **Go 1.27.4 required** — `go.mod` moves from 1.27.3 to 1.27.4 so CI and
+  consumers pick up the toolchain that fixes GO-2026-6859 (net/http
+  `MaxBytesReader` header race, reachable from the SDK).
+- **go-cqrs-lite pins held at the last journal-safe set** (decider v4.7.1,
+  event v4.13.0, id v4.6.2, storage/bbolt v4.2.2) — the November 2026
+  auto-bump (id v4.7.1+) was declined and reverted: `StreamID.String()`
+  began rendering a prefixed display form that storage/bbolt wrote into
+  journal keys, which made every pre-bump journal silently unreadable
+  (`LoadView` returned the initial state with no error) and forked new
+  writes onto separate streams. Upstream defect: go-cqrs-lite#162. Rationale
+  and revisit trigger: `docs/DEPS.md`.
+- **fantasy pinned at v0.45.2** — v0.46.0 adds a post-step context abort
+  that fails an in-flight review whose model call already completed,
+  contradicting the daemon's pinned "a slow model call is progress"
+  contract.
 
 ### Fixed
 
@@ -161,6 +194,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   probe treated every open error as "held by another process"; it now
   reports held only for a genuine lock timeout, so a broken journal fails
   with its real cause.
+- **Replay parsed stream addresses from the display form** — `StreamID`
+  values feeding `parseStreamAddress` and the INDEX sort order now go
+  through `.Get()` (the storage-key form); `.String()` is display-only. The
+  fix is correct under both the pinned and the newer key regimes.
+- **Eighth json/v2 migration recurrence reverted (15 files)** — auto-commits
+  `5f6cbbe` (Oct 31) and `93999c3` (Nov 28) re-migrated reviewd
+  (`config.go`, `discover.go`, `health.go`, tests), the daemon CLI, and a2ui
+  (`component.go`, `messages.go`, tests) to `encoding/json/v2`/`jsontext`,
+  bypassing `.go-auto-upgrade.json`. All restored to the v1 path after a
+  hunk-by-hunk audit; the module-wide guard tests are the reliable backstop.
+- **cqrs-lint gate green** — `buildflow -s cqrs-lint` reports zero findings
+  (2026-11-28); deliberate exceptions carry dated inline suppressions.
 
 ## [0.7.0] - 2026-09-07
 
