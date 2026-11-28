@@ -160,6 +160,44 @@ in the typed payloads. Nothing to put in metadata.
   `serializableEvent` envelope (our golden method is the repro),
   per-module CHANGELOGs, and the read-only defect above.
 
+## Bump decline: id v4.7.x display-form keys + fantasy v0.46 ctx abort (2026-11-28)
+
+The November 2026 auto-dependency bump (go-cqrs-lite family → id v4.7.4,
+event v4.15.2, decider v4.8.0, storage/bbolt v4.2.3; fantasy v0.45.2 →
+v0.46.0) failed the golden-journal gate and was rolled back to the
+2026-10-31 verified set (decider v4.7.1, event v4.13.0, id v4.6.2,
+storage/bbolt v4.2.2, go-branded-id v0.7.0, go-codec v0.3.2; fantasy
+v0.45.2). Root causes, both verified at source level:
+
+1. **id v4.7.1 added `Name()` to `StreamMarker`** — `StreamID.String()`
+   began rendering the prefixed display form `StreamMarker:<value>`.
+   storage/bbolt's `eventKey`/`streamPrefix` format `%s` on `ref.ID`,
+   so journal keys became `View:StreamMarker:<id>:<version>`: every
+   pre-bump journal became unreadable through the store Load path
+   (`LoadView` silently returned the initial state) and new writes
+   forked streams. Consumer-side fixes that stay correct under BOTH
+   key regimes: branded-ID values for keys/comparisons/parsing go
+   through `.Get()` (`parseStreamAddress`, INDEX sort,
+   `TestViewStreamID` pins the `.Get()` form; cqrs-lint C044 is the
+   tripwire). Upstream defect filed against go-cqrs-lite; its own
+   `StreamRef.StreamKey()` doc says the display form must never reach
+   a database.
+2. **fantasy v0.46.0 aborts an agent step when the context dies
+   post-call** ("stop a canceled run rather than looping back"). The
+   daemon's pinned contract is the opposite: a review whose model call
+   already completed counts (`TestPassContextCancelledMidPassSkipsRemainingViews`).
+   Adopt deliberately if the new semantics are ever wanted.
+
+Knock-on: **catalog/v4 (cqrs-lint F032, error severity) is
+unadoptable** — every importable catalog/v4 release requires
+id ≥ v4.7.4, which MVS-raises the whole family back onto the broken
+keys. F032 is suppressed inline with a dated reason at replay.go's
+event/v4 import until upstream keys by `StreamKey()`. REVISIT
+TRIGGER: bump the family only after an upstream release keys bbolt
+rows with the bare form; re-bless the golden fixture per its
+PROVENANCE recipe and re-audit every `id.StreamID` call site for
+`.String()` misuse.
+
 ## json/v2 dual-regime blocker: upstream watch (2026-10-31)
 
 `kaptinlin/jsonschema` v0.9.9+ imports `encoding/json/v2` in core files and
