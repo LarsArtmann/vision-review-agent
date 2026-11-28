@@ -53,7 +53,7 @@ type streamAddress struct {
 // into its parts. The view key segment is canonical, so ParseViewKey
 // round-trips it even when the page itself contains "--".
 func parseStreamAddress(streamID cqrsid.StreamID) (streamAddress, error) {
-	parts := strings.SplitN(streamID.String(), ":", streamAddressParts)
+	parts := strings.SplitN(streamID.Get(), ":", streamAddressParts)
 	if len(parts) != streamAddressParts {
 		return streamAddress{}, fmt.Errorf("%w %q: want <project>:<viewKey>", ErrMalformedStreamID, streamID)
 	}
@@ -232,7 +232,7 @@ func replayIndexes(writer *Writer, streams map[cqrsid.StreamID]*replayStream) ([
 	rowsByProject := make(map[string][]IndexRow)
 
 	for _, streamID := range slices.SortedFunc(maps.Keys(streams), func(a, b cqrsid.StreamID) int {
-		return strings.Compare(a.String(), b.String())
+		return strings.Compare(a.Get(), b.Get())
 	}) {
 		stream := streams[streamID]
 		rowsByProject[stream.address.project] = append(rowsByProject[stream.address.project], IndexRow{
