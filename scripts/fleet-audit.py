@@ -93,7 +93,7 @@ def audit(name, base):
     )
     row["og_url"] = "ok" if 'property="og:url"' in body or "og:url" in body else "none"
 
-    hl = [h for h in re.findall(r'hreflang="([^"]*)"', body)]
+    hl = [*re.findall(r'hreflang="([^"]*)"', body)]
     row["hreflang"] = ",".join(hl) if hl else "none"
 
     icon = rels.get("icon", "")
