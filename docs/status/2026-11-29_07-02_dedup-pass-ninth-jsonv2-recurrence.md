@@ -46,7 +46,7 @@ clean (daemon committed everything in 5 commits: `d466b2c`, `13c7344`,
 - `--suggest-generics` window not re-scanned under v0.10.0 (old "6 shown,
   accepted" claim is a v0.7 artifact).
 - The 23 `-t 5`-suppressed groups were trusted to the tool's classification
-  + existing `// art-dupl:accept` markers, not hand-re-judged.
+  - existing `// art-dupl:accept` markers, not hand-re-judged.
 - Whether the daemon commits are pushed (I did not and will not push; no
   `git fetch` was run).
 
@@ -300,7 +300,7 @@ acted on them yet.
 41. go-cqrs-lite v5 migration (ROADMAP) after #162 closes. [carried]
 42. `nix run .#release-check` app wrapping the 9-step verification matrix. [carried]
 43. Session-start rituals checklist in crush-config (v2 grep + guard tests
-    + CI status; this session is the proof case). [carried, sharpened]
+    - CI status; this session is the proof case). [carried, sharpened]
 44. Decide daemon behavior during incident work: pause vs commit-intermediates
     (see §e-7, §g-2). [new]
 45. lychee: `https://a2ui.org/specification/v0_9_1/` 404 in docs/A2UI.md +
