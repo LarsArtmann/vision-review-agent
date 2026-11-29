@@ -1,13 +1,11 @@
 package a2ui
 
 import (
-	"encoding/json/v2"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"regexp"
 	"testing"
-
-	"encoding/json/jsontext"
 
 	"github.com/stretchr/testify/require"
 )
@@ -28,7 +26,7 @@ func basicCatalogKinds(t *testing.T) map[string]bool {
 	require.NoError(t, err, "read pinned basic catalog")
 
 	var catalog struct {
-		Components map[string]jsontext.Value `json:"components"`
+		Components map[string]json.RawMessage `json:"components"`
 	}
 	require.NoError(t, json.Unmarshal(data, &catalog))
 	require.NotEmpty(t, catalog.Components)

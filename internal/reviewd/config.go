@@ -1,7 +1,7 @@
 package reviewed
 
 import (
-	"encoding/json/v2"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -91,7 +91,7 @@ type RetryConfig struct {
 
 	// MaxAttempts is the total number of model attempts including the
 	// first; zero falls back to the SDK default.
-	MaxAttempts int `json:"maxAttempts,omitzero"`
+	MaxAttempts int `json:"maxAttempts,omitempty"`
 
 	// InitialBackoff is the delay before the first retry; zero falls back
 	// to the SDK default.
@@ -103,7 +103,7 @@ type RetryConfig struct {
 
 	// Multiplier grows the backoff between retries; zero falls back to
 	// the SDK default.
-	Multiplier float64 `json:"multiplier,omitzero"`
+	Multiplier float64 `json:"multiplier,omitempty"`
 }
 
 // HealthGateConfig is the daemon's pre-pass endpoint gating policy.
@@ -126,10 +126,10 @@ type healthGateJSON struct {
 // retryJSON is the wire shape of RetryConfig: durations as human strings.
 type retryJSON struct {
 	Enabled        *bool   `json:"enabled,omitempty"`
-	MaxAttempts    int     `json:"maxAttempts,omitzero"`
+	MaxAttempts    int     `json:"maxAttempts,omitempty"`
 	InitialBackoff string  `json:"initialBackoff,omitempty"`
 	MaxBackoff     string  `json:"maxBackoff,omitempty"`
-	Multiplier     float64 `json:"multiplier,omitzero"`
+	Multiplier     float64 `json:"multiplier,omitempty"`
 }
 
 // configJSON is the wire shape of Config: durations as human strings.
@@ -282,7 +282,13 @@ func parseOptionalDuration(field, value string) (time.Duration, error) {
 		return 0, nil
 	}
 
-	return parseDurationField(field, value)
+	parsed, err := time.ParseDuration(value)
+	if err != nil {
+		return 0, fmt.Errorf("%w: %s must be a duration string like \"2s\": got %q",
+			ErrInvalidConfig, field, value)
+	}
+
+	return parsed, nil
 }
 
 // MarshalJSON encodes durations as human-readable strings.
