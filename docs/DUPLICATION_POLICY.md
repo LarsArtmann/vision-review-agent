@@ -6,6 +6,16 @@ decisions in this repo.
 
 ## Current State
 
+**Verified 2026-11-29 (`art-dupl --type-aware --sort total-tokens -t 1` over
+the whole repo, art-dupl v0.10.0): 3 shown groups, all accepted with
+rationale below.** The 2026-11-29 pass extracted the 2-site duration-parse
+contract in `internal/reviewd/config.go` — `parseOptionalDuration` now
+delegates to `parseDurationField`, leaving ONE parse-and-wrap site (the
+`ErrInvalidConfig` + field + offending-value contract). That pair had
+surfaced as a shown group under the v0.10 tooling; the same scan confirmed
+the other three groups (discover.go switch predicates, commands.go NArg
+guards, main.go printUsage guards) unchanged from the accepted baseline.
+
 **Verified 2026-10-05 (art-dupl v0.7.x, `--sort total-tokens -t 1 --type-aware`,
 whole repo): 4 shown groups, all accepted with rationale below; adding
 `--suggest-generics` widens the window to 6 shown, also all accepted.** The
@@ -75,6 +85,7 @@ irreducible and never appear in the scan.
 | `buildPrompt` + `reviewInstructions`/`compareInstructions` | `internal/reviewd/prompts.go`                         | Shared prompt assembly (view context → instructions → `scoreRules`); the per-persona sections live as pinned string constants                                                                                               |
 | `newConfigFlagSet`                                         | `cmd/visionreviewd/commands.go`                       | Flag set carrying the `-config` flag every daemon command shares, so its default and description are defined in exactly one place                                                                                           |
 | `countVisionModels`                                        | `cmd/vision/listing.go`                               | Single definition of the vision-capable model count feeding both provider tables (replaced the duplicated `SupportsImages` loop)                                                                                            |
+| `parseDurationField` (+ `parseOptionalDuration` delegating) | `internal/reviewd/config.go`                          | Single parse-and-wrap contract for every duration config field (`ErrInvalidConfig` + field name + offending value); the optional variant adds only the empty-string → zero short-circuit (2026-11-29)                       |
 | `slices.Sorted(maps.Keys(m))` (stdlib, not a helper)       | call sites in `discover.go`/`pipeline.go`/`replay.go` | Replaced the four per-map sorted-keys helpers; Go 1.23+ makes them redundant                                                                                                                                                |
 
 ### CLI helpers (`internal/cli/`)

@@ -373,10 +373,13 @@ go build -o vision ./cmd/vision
 
 See [`docs/DUPLICATION_POLICY.md`](docs/DUPLICATION_POLICY.md) for the full
 list of extraction helpers and duplication decisions. Current state:
-**4 clone groups, all accepted with rationale** at
-`art-dupl --sort total-tokens -t 1 --type-aware` over the whole repo
-(v0.7.x, re-verified 2026-10-05; `--suggest-generics` widens the window to
-6 shown, all accepted too).
+**3 clone groups, all accepted with rationale** at
+`art-dupl --type-aware --sort total-tokens -t 1` over the whole repo
+(v0.10.0, re-verified 2026-11-29).
+The 2026-11-29 pass extracted the 2-site duration-parse contract in
+`internal/reviewd/config.go` (`parseOptionalDuration` now delegates to
+`parseDurationField`; one parse-and-wrap site wrapping `ErrInvalidConfig`
+with field + offending value).
 The 2026-10-05 pass extracted `countVisionModels` (the 2-site
 `SupportsImages` counting loop in `cmd/vision/listing.go`), marked the three
 per-package branded-ID definitions `// art-dupl:accept`, and empirically
