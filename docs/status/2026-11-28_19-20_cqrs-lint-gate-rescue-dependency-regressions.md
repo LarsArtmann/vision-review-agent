@@ -220,11 +220,12 @@ and date it ran.
    runs; the matrix should be re-run in full after the pin churn of
    today (steps 1–9; steps 1–6 done today, step 7's `nix run .#test`/
    `.#lint` and step 8's explicit `nix build` ran only via flake check
-   + update-vendor-hash).
+   - update-vendor-hash).
 
 ## f) NEXT TASKS (up to 50, ordered: 🔥 urgent / 🟡 soon / 🟢 backlog)
 
 🔥 Production & correctness
+
 1. Run `visionreviewd doctor` + `visionreviewd backup` on ALL live
    data dirs (websites fleet + project journals); verify no
    `View:StreamMarker:` keys exist (session §c-1).
@@ -255,108 +256,108 @@ and date it ran.
 
 🔥 jsonv2 guard hardening
 11. Find the runner that invoked jsonv1tov2 without `--config`
-    (check pma/buildflow session logs, 2026-10-31 22:04 + 2026-11-28
-    windows) and fix the invocation.
+(check pma/buildflow session logs, 2026-10-31 22:04 + 2026-11-28
+windows) and fix the invocation.
 12. Evaluate moving the guard earlier: pre-commit or buildflow
-    preflight check that greps `encoding/json/v2` (fail, not warn).
+preflight check that greps `encoding/json/v2` (fail, not warn).
 13. Negative-control the guards again after today's restore (scratch
-    v2 import → guard FAIL) — last verified 2026-10-31.
+v2 import → guard FAIL) — last verified 2026-10-31.
 14. Decide the long-term json/v1 stance: the kaptinlin blocker is
-    unchanged; re-verify the `GOEXPERIMENT=none` watchdog shape after
-    every dep change (done today, shape intact).
+unchanged; re-verify the `GOEXPERIMENT=none` watchdog shape after
+every dep change (done today, shape intact).
 
 🟡 Docs & knowledge
 15. Harvest §f items into TODO_LIST.md (docs-health pass).
 16. Shrink AGENTS.md toward the 220-line cap: move per-incident
-    narratives (json recurrences, bump declines) into docs/DEPS.md +
-    docs/status/, leave one-line pointers.
+narratives (json recurrences, bump declines) into docs/DEPS.md +
+docs/status/, leave one-line pointers.
 17. Add the `.Get()` vs `.String()` key/display distinction to
-    DOMAIN_LANGUAGE.md's StreamID + Replay entries.
+DOMAIN_LANGUAGE.md's StreamID + Replay entries.
 18. Re-run `docs-gates annotate/audit-all/cadence` after the harvest
-    to turn the 3 docs-gates errors green.
+to turn the 3 docs-gates errors green.
 19. Refresh stale living docs flagged by doc-files-age-check:
-    README.md (1512h), FEATURES.md, TODO_LIST.md (672h each).
+README.md (1512h), FEATURES.md, TODO_LIST.md (672h each).
 20. Fix the md-go-validator warning on the archived
-    2026-08-12 catwalk status doc (go code block syntax).
+2026-08-12 catwalk status doc (go code block syntax).
 21. Record in AGENTS.md that buildflow `library-policy` advises
-    `encoding/json/v2` — the exact forbidden import — so no session
-    ever "fixes" that advice.
+`encoding/json/v2` — the exact forbidden import — so no session
+ever "fixes" that advice.
 22. Write the DEPS.md upstream-watch entry for #162 (add to the
-    upstream watch table alongside the kaptinlin one).
+upstream watch table alongside the kaptinlin one).
 
 🟡 Dependency & tooling hygiene
 23. golangci-lint pin decision: docs/CI say v2.14.0 (decision D4),
-    local PATH serves 2.15.0 — either bump the pin fleet-wide in one
-    commit (CI input + config-verify install + docs) or pin local to
-    the flake binary. Never let them diverge again (the 2026-09-07
-    lesson).
+local PATH serves 2.15.0 — either bump the pin fleet-wide in one
+commit (CI input + config-verify install + docs) or pin local to
+the flake binary. Never let them diverge again (the 2026-09-07
+lesson).
 24. Run `nix run .#verify-bump` once over today's pin changes as the
-    formal bump gate (build/vet/fmt/lint/race/tidy-diff/verify).
+formal bump gate (build/vet/fmt/lint/race/tidy-diff/verify).
 25. `nix flake update` triage: vulnix reports 21 derivations with
-    advisories (binutils, glibc, perl criticals, zlib critical) — a
-    channel bump would refresh most; schedule it.
+advisories (binutils, glibc, perl criticals, zlib critical) — a
+channel bump would refresh most; schedule it.
 26. Re-check `dep-drift` (`nix run .#dep-drift`) after the pin-backs:
-    it will flag the deliberately-pinned go-cqrs-lite family + fantasy
-    as behind latest — confirm the advisory output matches DEPS.md's
-    declined list (expected drift, documented).
+it will flag the deliberately-pinned go-cqrs-lite family + fantasy
+as behind latest — confirm the advisory output matches DEPS.md's
+declined list (expected drift, documented).
 27. Add the per-module current-pin table to DEPS.md (single source of
-    truth for D005-style doc freshness).
+truth for D005-style doc freshness).
 28. Consider a dependabot/buildflow exclusion for the go-cqrs-lite
-    family until #162 closes, so no future auto-bump re-breaks it.
+family until #162 closes, so no future auto-bump re-breaks it.
 
 🟡 Code health (file-size program — needs §g-2 ruling first)
 29. Split cmd/visionreviewd/commands.go (799 lines) by subcommand.
 30. Split pkg/vision/vision.go (666) — withPrepared core vs Analyze
-    variants vs Agent construction.
+variants vs Agent construction.
 31. Split pkg/vision/a2ui/component.go (525) and messages.go (480).
 32. Split cmd/vision/main.go (568) — flags/config vs listing vs advice.
 33. Split internal/reviewd/config.go (623).
 34. Test files over cap (features_test 946, preprocess_test 679,
-    golden_journal_test 613, main_test 850, fakeserver_test 457,
-    structured_test 425, config_test 472, store_test 364,
-    conformance_test 397, model_test 435, reviewer_test 356) — split
-    by concern or get a per-project cap override.
+golden_journal_test 613, main_test 850, fakeserver_test 457,
+structured_test 425, config_test 472, store_test 364,
+conformance_test 397, model_test 435, reviewer_test 356) — split
+by concern or get a per-project cap override.
 35. replay.go (358) + store.go (403) + pipeline.go (359) + model.go
-    (403) — today's suppressions pushed two of these just over 350;
-    split or override.
+(403) — today's suppressions pushed two of these just over 350;
+split or override.
 36. Modernize perf_test.go b.N loops to b.Loop() (4 gopls hints,
-    2026-11-28).
+2026-11-28).
 37. io-surface infos: commands.go:403 + commands.go:744 +
-    blobstore.go:41 probe writes are non-atomic — write to temp +
-    rename, or document probe-only intent.
+blobstore.go:41 probe writes are non-atomic — write to temp +
+rename, or document probe-only intent.
 
 🟢 Backlog / watch
 38. Re-run `cqrs-lint scorecard` after #162 closes to see adoption
-    coverage with catalog wired.
+coverage with catalog wired.
 39. lychee broken links: `https://a2ui.org/specification/v0_9_1/`
-    404s in docs/A2UI.md + README.md:39 — find the moved URL or
-    pin the working spec link.
+404s in docs/A2UI.md + README.md:39 — find the moved URL or
+pin the working spec link.
 40. shellcheck warning on scripts/shoot-sites.sh:83 — one-off fix
-    (capture script; touch carefully, fleet-critical).
+(capture script; touch carefully, fleet-critical).
 41. vulture 60%-confidence unused vars: cdp-shoot.py doc_h,
-    fleet-404-audit.py st — drop or use.
+fleet-404-audit.py st — drop or use.
 42. bandit B108 hardcoded /tmp paths in fleet scripts — these are
-    run-artifacts per policy; either route through tempfile or add
-    per-file bandit skips in a curated config.
+run-artifacts per policy; either route through tempfile or add
+per-file bandit skips in a curated config.
 43. `gomod-checker`: vendor directory not ignored in go.mod
-    (info) — add the ignore directive or document why not.
+(info) — add the ignore directive or document why not.
 44. cue-vet ci.yml shape complaint ("jobs.actionlint: 2 errors in
-    empty disjunction") — verify against the fleet CI policy spec;
-    file upstream if the cue schema is wrong (CI itself is green).
+empty disjunction") — verify against the fleet CI policy spec;
+file upstream if the cue schema is wrong (CI itself is green).
 45. binary-check flagging `internal/reviewd/testdata/golden-journal.bbolt`
-    — deliberate fixture; needs a curated skip (tied to §g-2).
+— deliberate fixture; needs a curated skip (tied to §g-2).
 46. After #162: re-run the M14 perf baseline (replay µs/event) to
-    confirm no drift from the eventual family bump.
+confirm no drift from the eventual family bump.
 47. Keep an eye on kaptinlin dual-regime release (existing watchdog
-    job does this — just don't ignore it when it flips red to green).
+job does this — just don't ignore it when it flips red to green).
 48. Consider a fleet-wide "session-start rituals" checklist in
-    crush-config (jsonv2 grep, guard tests, git log scan) — this
-    session's lesson generalizes.
+crush-config (jsonv2 grep, guard tests, git log scan) — this
+session's lesson generalizes.
 49. Evaluate cqrs-lint's `--fail-on=warning` for a future strict mode
-    once warnings are dispositioned (today: 0 findings anyway).
+once warnings are dispositioned (today: 0 findings anyway).
 50. Celebrate: the golden-journal gate did exactly its job — a silent
-    state-loss regression died in a test, not in a production journal
-    (pending §f-1 confirming the fleet was untouched).
+state-loss regression died in a test, not in a production journal
+(pending §f-1 confirming the fleet was untouched).
 
 ## g) QUESTIONS I CANNOT ANSWER MYSELF
 
@@ -384,6 +385,6 @@ and date it ran.
 
 ---
 
-*Session commits: auto-daemon committed continuously ("Daemon: true");
+_Session commits: auto-daemon committed continuously ("Daemon: true");
 final HEAD at report time: `dd5a767`. Nothing was pushed manually; no
-remote operations were performed.*
+remote operations were performed._
