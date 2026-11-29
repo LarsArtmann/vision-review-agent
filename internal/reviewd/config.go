@@ -282,13 +282,7 @@ func parseOptionalDuration(field, value string) (time.Duration, error) {
 		return 0, nil
 	}
 
-	parsed, err := time.ParseDuration(value)
-	if err != nil {
-		return 0, fmt.Errorf("%w: %s must be a duration string like \"2s\": got %q",
-			ErrInvalidConfig, field, value)
-	}
-
-	return parsed, nil
+	return parseDurationField(field, value)
 }
 
 // MarshalJSON encodes durations as human-readable strings.
