@@ -619,14 +619,18 @@ func (c configuredPipeline) failed() bool {
 func openConfiguredPipeline(name string, args []string, stderr io.Writer) (configuredPipeline, int) {
 	config, code, ok := parseConfigFlag(name, args, stderr)
 	if !ok {
-		return configuredPipeline{}, code
+		var opened configuredPipeline
+
+		return opened, code
 	}
 
 	pipeline, store, err := openPipeline(context.Background(), config)
 	if err != nil {
 		fmt.Fprintf(stderr, "visionreviewd %s: %v\n", name, err)
 
-		return configuredPipeline{}, exitFailed
+		var opened configuredPipeline
+
+		return opened, exitFailed
 	}
 
 	return configuredPipeline{config: config, pipeline: pipeline, store: store}, exitOK
