@@ -265,14 +265,14 @@ func healthGatedRunner(pipeline *reviewed.Pipeline, config reviewed.Config) (rev
 // view; the loop self-heals on the next interval once the endpoint returns.
 func runDaemonCommand(args []string, stdout, stderr io.Writer) int {
 	// art-dupl:accept command runners intentionally share the open-and-cleanup prologue; the defer must stay in this frame
-	config, pipeline, store, code, ok := openConfiguredPipeline("run", args, stderr)
-	if !ok {
+	opened, code := openConfiguredPipeline("run", args, stderr)
+	if opened.failed() {
 		return code
 	}
 
-	defer closeStore(store, "run", stderr)
+	defer closeStore(opened.store, "run", stderr)
 
-	runner, err := healthGatedRunner(pipeline, config)
+	runner, err := healthGatedRunner(opened.pipeline, opened.config)
 	if err != nil {
 		fmt.Fprintf(stderr, "visionreviewd run: %v\n", err)
 
@@ -281,8 +281,8 @@ func runDaemonCommand(args []string, stdout, stderr io.Writer) int {
 
 	daemon, err := reviewed.NewDaemon(
 		runner,
-		config.Projects,
-		config.Interval,
+		opened.config.Projects,
+		opened.config.Interval,
 		slog.Default(),
 		reviewed.WithServiceNotifier(reviewed.NewServiceNotifier()),
 	)
@@ -295,7 +295,7 @@ func runDaemonCommand(args []string, stdout, stderr io.Writer) int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	fmt.Fprintf(stdout, "visionreviewd: reviewing every %s, Ctrl-C to stop\n", config.Interval)
+	fmt.Fprintf(stdout, "visionreviewd: reviewing every %s, Ctrl-C to stop\n", opened.config.Interval)
 
 	if err := daemon.Run(ctx); err != nil {
 		fmt.Fprintf(stderr, "visionreviewd run: %v\n", err)
@@ -598,28 +598,38 @@ func runDoctorCommand(args []string, stdout, stderr io.Writer) int {
 	return exitOK
 }
 
+// configuredPipeline is an opened daemon workspace: the loaded config plus
+// the review pipeline and event store built from it.
+type configuredPipeline struct {
+	config   reviewed.Config
+	pipeline *reviewed.Pipeline
+	store    *reviewed.Store
+}
+
+// failed reports whether opening stopped early, so the pipeline and store
+// must not be used.
+func (c configuredPipeline) failed() bool {
+	return c.pipeline == nil
+}
+
 // openConfiguredPipeline parses the config flag, loads the config, and opens
-// the pipeline plus its store. ok is false when the failure was already
-// reported to stderr; exitCode is the code to return then. The caller owns
+// the pipeline plus its store. On failure the error was already reported to
+// stderr and the returned code is the one to exit with. The caller owns
 // closing the store via closeStore.
-func openConfiguredPipeline(
-	name string,
-	args []string,
-	stderr io.Writer,
-) (reviewed.Config, *reviewed.Pipeline, *reviewed.Store, int, bool) {
+func openConfiguredPipeline(name string, args []string, stderr io.Writer) (configuredPipeline, int) {
 	config, code, ok := parseConfigFlag(name, args, stderr)
 	if !ok {
-		return config, nil, nil, code, false
+		return configuredPipeline{}, code
 	}
 
 	pipeline, store, err := openPipeline(context.Background(), config)
 	if err != nil {
 		fmt.Fprintf(stderr, "visionreviewd %s: %v\n", name, err)
 
-		return config, nil, nil, exitFailed, false
+		return configuredPipeline{}, exitFailed
 	}
 
-	return config, pipeline, store, exitOK, true
+	return configuredPipeline{config: config, pipeline: pipeline, store: store}, exitOK
 }
 
 // parseConfigFlag parses the -config flag shared by every daemon command
