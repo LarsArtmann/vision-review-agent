@@ -72,7 +72,7 @@ fi
 #     cannot even start responding, the pass would burn 12-minute timeouts.
 #     the port comes from baseUrl in the config; 8390 is the fallback.
 port=$(/run/current-system/sw/bin/jq -r '.baseUrl' "$CFG" 2>/dev/null | sed -n 's|^https\?://[^:/]*:\([0-9][0-9]*\)/.*$|\1|p')
-case "$port" in ''|*[!0-9]*) port=8390 ;; esac
+case "$port" in '' | *[!0-9]*) port=8390 ;; esac
 canary_out=$(
 	python3 - "$CANARY_LIMIT" "$port" <<'PYEOF'
 import http.client, json, sys, time
