@@ -76,22 +76,37 @@ keeps evaluating cleanly with the service simply absent.
 ## Activated on evo-x2 (2026-09-22) — what actually shipped
 
 The first real enablement deviates from the generic steps above, in ways
-other hosts may want to copy:
+other hosts may want to copy. Findings below cite the SystemNix report
+`docs/status/2026-12-11_00-42_visionreviewd-reviews-nothing-...` (F3 to F7)
+dated 2026-12-11:
 
 - **`llamaServer.enable = false`** — evo-x2 already serves the caption model
   through SystemNix's `llama-vlm-cap` socket-activated instance
-  (`http://127.0.0.1:8128/v1`, CPU-only, idle-unloads after 2 h). An always-on
-  llama unit would pin ~10 GB of RAM around the clock and re-enter the
-  llama.cpp/ROCm wedge history on that host. The `visionreviewd-llama` port
-  (8390) stays registered in SystemNix for hosts that do want the bundled
-  unit.
+  (`http://127.0.0.1:8128/v1`, on the iGPU since 2026-12-07, idle-unloads
+  after 2 h without traffic). An always-on llama unit would pin ~10 GB of RAM
+  around the clock and re-enter the llama.cpp/ROCm wedge history on that
+  host. The `visionreviewd-llama` port (8390) stays registered in SystemNix
+  for hosts that do want the bundled unit.
+- **Health gate off on evo-x2** (in the SystemNix tree since 2026-12-11, live
+  with its next deploy). The daemon's pre-pass `GET /v1/models` probe is
+  traffic for a socket-activated endpoint: every probe is a bridge unit and
+  the backend's idle check counts bridge lines as activity, so the caption
+  model stayed resident for days without one inference. With
+  `healthGate.enabled = false` a pass that finds no view opens no connection.
+  Evidence: the SystemNix report named above, F7.
 - **Config file is generated, not hand-placed** — `environment.etc.
   "visionreviewd/config.json"` is built from a single site list (sourceURLs
   and per-site screenshot globs derive from the same attrset), so the config
   has no `~` entries the DynamicUser daemon could mis-expand: globs are
   absolute under `/home/<user>/.local/share/vision-review-agent/screenshots/`.
   It holds no secrets (loopback, keyless llama), which is what makes
-  `environment.etc` acceptable.
+  `environment.etc` acceptable. Absolute globs only avoid `~` expansion.
+  They do not make the files reachable: a DynamicUser has no group in the
+  owner's home, and a `0700` home hides everything below it. That is the
+  state on evo-x2: every pass since activation logged views=0 (1060 passes,
+  2026-12-03 to 2026-12-11). Inputs under /home need `BindReadOnlyPaths=` in
+  the unit, or a unit in the user's own manager. Evidence: the SystemNix
+  report named above, F3 and F4.
 - **Stable model id** — llama-server reports the model path as the
   `/v1/models` id unless `--alias` is passed; the daemon's `model` field and
   the `doctor` model check want a stable id, so the captioner instance runs
@@ -126,6 +141,12 @@ must rebuild byte-identically (INDEX timestamps included).
 
 ## Reviews for humans and agents
 
-`reviewsDir` is plain markdown. Point it at a git-tracked checkout instead of
-`/var/lib` if Crush should read the reviews from a repo — the writer does not
-care what kind of directory it is; only the daemon user needs write access.
+`reviewsDir` is plain markdown and the writer does not care what kind of
+directory it is; only the daemon user needs write access. Under
+`DynamicUser = true` with `ProtectHome = "read-only"` that is the catch:
+the daemon can write nowhere under `/home`, and its StateDirectory sits
+behind `/var/lib/private` (`0700 root`), which the user and agent sessions
+cannot read. Pointing `reviewsDir` at a git-tracked checkout therefore
+works only for a unit that runs as that user. On evo-x2 the daemon has
+written no review at all (see the F3 and F5 rows of the SystemNix report
+named above).
