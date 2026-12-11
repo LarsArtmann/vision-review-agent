@@ -7,13 +7,16 @@
 #   3. run the review pass (visionreviewd once; skip-seen keeps it incremental)
 #   4. print + log the score table; desktop notification on completion/failure
 #
+# VISIONREVIEWD_BIN overrides the visionreviewd binary path (the NixOS timer
+# sets it to the store binary); when unset the repo build is freshness-checked.
+# The model server port is derived from baseUrl in websites.json (default 8390).
 # Designed for the fleet-review.timer systemd user timer; safe to run manually.
 set -u
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/site-monitor"
 mkdir -p "$STATE_DIR"
 LOG="$STATE_DIR/fleet-review.log"
-BIN="$HOME/projects/vision-review-agent/visionreviewd"
+BIN="${VISIONREVIEWD_BIN:-$HOME/projects/vision-review-agent/visionreviewd}"
 CFG="$HOME/.config/visionreviewd/websites.json"
 MAX_LOAD="${FLEET_MAX_LOAD:-10}"
 CANARY_LIMIT="${FLEET_CANARY_SECS:-45}"
@@ -57,20 +60,26 @@ if [ ! -x "$BIN" ]; then
 	notify "fleet-review aborted" "binary missing, see $LOG" critical
 	exit 1
 fi
-if [ -n "$(find "$HOME/projects/vision-review-agent" -name '*.go' ! -name '*_test.go' -newer "$BIN" -print -quit)" ]; then
-	echo "$stamp ABORT: visionreviewd binary older than sources - rebuild first" >>"$LOG"
-	notify "fleet-review aborted" "stale binary, rebuild + rerun" critical
-	exit 1
+if [ -z "${VISIONREVIEWD_BIN:-}" ]; then
+	if [ -n "$(find "$HOME/projects/vision-review-agent" -name '*.go' ! -name '*_test.go' -newer "$BIN" -print -quit)" ]; then
+		echo "$stamp ABORT: visionreviewd binary older than sources - rebuild first" >>"$LOG"
+		notify "fleet-review aborted" "stale binary, rebuild + rerun" critical
+		exit 1
+	fi
 fi
 
 # 0c. canary: one 1-token completion measures queue latency; if the server
 #     cannot even start responding, the pass would burn 12-minute timeouts.
+#     the port comes from baseUrl in the config; 8390 is the fallback.
+port=$(/run/current-system/sw/bin/jq -r '.baseUrl' "$CFG" 2>/dev/null | sed -n 's|^https\?://[^:/]*:\([0-9][0-9]*\)/.*$|\1|p')
+case "$port" in ''|*[!0-9]*) port=8390 ;; esac
 canary_out=$(
-	python3 - "$CANARY_LIMIT" <<'PYEOF'
+	python3 - "$CANARY_LIMIT" "$port" <<'PYEOF'
 import http.client, json, sys, time
 limit = float(sys.argv[1])
+port = int(sys.argv[2])
 try:
-    c = http.client.HTTPConnection("127.0.0.1", 8390, timeout=limit)
+    c = http.client.HTTPConnection("127.0.0.1", port, timeout=limit)
     body = json.dumps({"model": "canary", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 1})
     t0 = time.time()
     c.request("POST", "/v1/chat/completions", body, {"Content-Type": "application/json"})
@@ -94,7 +103,7 @@ fi
 echo "canary ok: ${canary_out}s" >>"$LOG"
 
 # 1. model server
-"$SCRIPT_DIR/vision-stack-up.sh" >>"$LOG" 2>&1 || {
+"$SCRIPT_DIR/vision-stack-up.sh" --port "$port" >>"$LOG" 2>&1 || {
 	echo "$stamp vision stack DOWN - aborting" >>"$LOG"
 	notify "fleet-review: model server down" "cycle aborted, see $LOG" critical
 	exit 1
