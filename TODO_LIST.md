@@ -226,7 +226,7 @@ support". Remaining open items:
 - [ ] **Bump-PR body template (reusable)** — for future dependency-bump PRs
       (next up: fantasy v0.41.1→v0.43.1, catwalk, testify/gomega minors —
       `nix run .#dep-drift` list):
-      ```markdown
+      ``markdown
       ## Summary
       - Bump <dep> <from> → <to> (<why: CVE / feature / drift>)
       ## Verification
@@ -234,7 +234,7 @@ support". Remaining open items:
       - [ ] `nix build .#visionreviewd` (vendorHash in sync — if stale:
             `nix run .#update-vendor-hash`)
       - [ ] GOEXPERIMENT=jsonv2 full suite + no-jsonv2 SDK subset
-      - [ ] govulncheck 0 reachable```
+      - [ ] govulncheck 0 reachable``
 - [ ] **0.x `--latest` / prerelease policy** (ROADMAP open question #5) —
       decide how releases are presented on GitHub (v0.7.0 currently holds
       `--latest` correctly).
