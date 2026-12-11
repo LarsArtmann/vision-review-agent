@@ -25,7 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   `configuredPipeline` value plus an exit code instead of five positional
   returns.
 - **Tenth json/v2 recurrence reverted (2026-12-10)** — auto-commit `fd57f48`
-  (2026-11-29 07:40, three hours after the ninth restoration) re-migrated 13
+  (2026-11-29 07:40, one hour 45 minutes after the ninth restoration `d466b2c` at 05:54) re-migrated 13
   Go files to `encoding/json/v2` / `jsontext`, including the
   `omitzero` flip on the daemon's retry config. All 13 were restored to
   their pre-migration state after a full-diff audit; tree grep, guards, and
