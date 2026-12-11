@@ -9,8 +9,12 @@
 #
 # VISIONREVIEWD_BIN overrides the visionreviewd binary path (the NixOS timer
 # sets it to the store binary); when unset the repo build is freshness-checked.
-# The model server port is derived from baseUrl in websites.json (default 8390).
-# VISION_STACK_MANAGED=1 (set by the timer) passes --no-spawn to vision-stack-up.sh.
+# VISIONREVIEWD_CONFIG overrides the config path (the NixOS timer sets it to a
+# config rendered at start, which carries the per-boot key of the ai-meter proxy).
+# baseUrl in the config names the model endpoint: a llama-server directly, or a
+# metering proxy in front of one (then apiKey is sent on every request).
+# VISION_STACK_MANAGED=1 (set by the timer) waits for that endpoint to answer a
+# model list instead of starting a server (unmanaged: vision-stack-up.sh).
 # Designed for the fleet-review.timer systemd user timer; safe to run manually.
 set -u
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -18,7 +22,7 @@ STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/site-monitor"
 mkdir -p "$STATE_DIR"
 LOG="$STATE_DIR/fleet-review.log"
 BIN="${VISIONREVIEWD_BIN:-$HOME/projects/vision-review-agent/visionreviewd}"
-CFG="$HOME/.config/visionreviewd/websites.json"
+CFG="${VISIONREVIEWD_CONFIG:-$HOME/.config/visionreviewd/websites.json}"
 JQ="$(command -v jq || echo /run/current-system/sw/bin/jq)"
 MAX_LOAD="${FLEET_MAX_LOAD:-10}"
 CANARY_LIMIT="${FLEET_CANARY_SECS:-45}"
@@ -41,6 +45,25 @@ avg10() {
 		return
 	}
 	echo $((sum * 10 / n))
+}
+
+# endpoint_lists_models BASE API_KEY: one GET <base>/models with a 15 s
+# timeout; exit 0 only on HTTP 200.
+endpoint_lists_models() {
+	VISIONREVIEW_API_KEY="$2" python3 - "$1" <<'PYEOF'
+import http.client, os, sys, urllib.parse
+u = urllib.parse.urlsplit(sys.argv[1])
+key = os.environ.get("VISIONREVIEW_API_KEY", "")
+try:
+    c = http.client.HTTPConnection(u.hostname, u.port or 80, timeout=15)
+    headers = {}
+    if key:
+        headers["Authorization"] = "Bearer " + key
+    c.request("GET", u.path.rstrip("/") + "/models", None, headers)
+    sys.exit(0 if c.getresponse().status == 200 else 1)
+except Exception:
+    sys.exit(1)
+PYEOF
 }
 
 stamp=$(date -Is)
@@ -70,37 +93,68 @@ if [ -z "${VISIONREVIEWD_BIN:-}" ]; then
 	fi
 fi
 
-# 0c. model server: wait for the VL endpoint BEFORE the canary; on this host
-#     it is socket-activated and demand-loaded, so the first request pays the
-#     model load and would otherwise time the canary out.
-#     the port comes from baseUrl in the config; 8390 is the fallback.
-port=$("$JQ" -r '.baseUrl' "$CFG" 2>/dev/null | sed -n 's|^https\{0,1\}://[^:/]*:\([0-9][0-9]*\)\(/.*\)\{0,1\}$|\1|p')
-case "$port" in '' | *[!0-9]*) port=8390 ;; esac
-stack_args=(--port "$port")
-if [ "${VISION_STACK_MANAGED:-0}" = "1" ]; then
-	stack_args+=(--no-spawn)
-fi
-"$SCRIPT_DIR/vision-stack-up.sh" "${stack_args[@]}" >>"$LOG" 2>&1 || {
-	echo "$stamp vision stack DOWN - aborting" >>"$LOG"
-	notify "fleet-review: model server down" "cycle aborted, see $LOG" critical
+# 0c. model endpoint: wait until it answers a model list BEFORE the canary.
+#     The wait goes down the review's own path (a metering proxy included), so
+#     a demand-loaded model is loaded here and the canary measures queue
+#     latency only. One attempt per 10 s with a 15 s timeout, so at most two
+#     connections queue at a socket that allows four.
+base=$("$JQ" -r '.baseUrl // empty' "$CFG")
+api_key=$("$JQ" -r '.apiKey // empty' "$CFG")
+model=$("$JQ" -r '.model // empty' "$CFG")
+if [ -z "$base" ] || [ -z "$model" ]; then
+	echo "$stamp ABORT: baseUrl or model missing in $CFG" >>"$LOG"
+	notify "fleet-review aborted" "config incomplete, see $LOG" critical
 	exit 1
-}
+fi
+stack_wait="${VISION_STACK_WAIT:-900}"
+if [ "${VISION_STACK_MANAGED:-0}" = "1" ]; then
+	stack_t0=$SECONDS
+	until endpoint_lists_models "$base" "$api_key"; do
+		if [ $((SECONDS - stack_t0)) -ge "$stack_wait" ]; then
+			echo "$stamp model endpoint DOWN - aborting ($base listed no models in ${stack_wait}s)" >>"$LOG"
+			notify "fleet-review: model endpoint down" "cycle aborted, see $LOG" critical
+			exit 1
+		fi
+		sleep 10
+	done
+	echo "$stamp model endpoint up after $((SECONDS - stack_t0))s ($base)" >>"$LOG"
+else
+	# unmanaged: the port comes from baseUrl; 8390 is the fallback.
+	port=$(printf '%s' "$base" | sed -n 's|^https\{0,1\}://[^:/]*:\([0-9][0-9]*\)\(/.*\)\{0,1\}$|\1|p')
+	case "$port" in '' | *[!0-9]*) port=8390 ;; esac
+	"$SCRIPT_DIR/vision-stack-up.sh" --port "$port" >>"$LOG" 2>&1 || {
+		echo "$stamp vision stack DOWN - aborting" >>"$LOG"
+		notify "fleet-review: model server down" "cycle aborted, see $LOG" critical
+		exit 1
+	}
+fi
 
-# 0d. canary: one 1-token completion measures queue latency; if the server
-#     cannot even start responding, the pass would burn 12-minute timeouts.
+# 0d. canary: one 1-token completion with the configured model measures queue
+#     latency; if the endpoint cannot even answer that, the pass would burn
+#     12-minute timeouts. It takes the same path as the review (proxy and key
+#     included), so a refused key or path is reported here, not per view.
 canary_out=$(
-	python3 - "$CANARY_LIMIT" "$port" <<'PYEOF'
-import http.client, json, sys, time
-limit = float(sys.argv[1])
-port = int(sys.argv[2])
+	VISIONREVIEW_API_KEY="$api_key" python3 - "$CANARY_LIMIT" "$base" "$model" <<'PYEOF'
+import http.client, json, os, sys, time, urllib.parse
+limit, base, model = float(sys.argv[1]), sys.argv[2], sys.argv[3]
+key = os.environ.get("VISIONREVIEW_API_KEY", "")
+u = urllib.parse.urlsplit(base)
+path = u.path.rstrip("/")
+headers = {"Content-Type": "application/json"}
+if key:
+    headers["Authorization"] = "Bearer " + key
 try:
-    c = http.client.HTTPConnection("127.0.0.1", port, timeout=limit)
-    body = json.dumps({"model": "canary", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 1})
+    c = http.client.HTTPConnection(u.hostname, u.port or 80, timeout=limit)
+    body = json.dumps({"model": model, "messages": [{"role": "user", "content": "hi"}], "max_tokens": 1})
     t0 = time.time()
-    c.request("POST", "/v1/chat/completions", body, {"Content-Type": "application/json"})
+    c.request("POST", path + "/chat/completions", body, headers)
     r = c.getresponse()
-    r.read()
-    print(f"{time.time() - t0:.1f}")
+    payload = r.read()
+    elapsed = time.time() - t0
+    if r.status != 200:
+        print(f"FAIL HTTP {r.status}: {payload[:200].decode('utf-8', 'replace')}")
+    else:
+        print(f"{elapsed:.1f}")
 except Exception as e:
     print(f"FAIL {type(e).__name__}: {e}")
 PYEOF
