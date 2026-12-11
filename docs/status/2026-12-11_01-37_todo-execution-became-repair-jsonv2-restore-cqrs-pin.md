@@ -12,20 +12,20 @@ GitHub API at 01:37).
 **Verified here** (fresh commands, tree = `ba20a9c` to `0bb02fb`; the commits
 after `ba20a9c` are docs plus two files changed by another writer):
 
-| Check | Command | Result | When |
-| --- | --- | --- | --- |
-| Build, vet | `go build ./... && go vet ./...` | exit 0 | 12-11 ≈01:20 |
-| Format | `gofmt -l .` | empty | 12-11 ≈01:20 |
-| Tests | `go test ./...` | 9/9 `ok` | 12-11 ≈01:20 |
-| Race suite | `go test -race ./...` | 9/9 `ok` | 12-11 ≈00:48 to 00:57 |
-| Lint | `golangci-lint run ./...` | 0 issues | 12-11 ≈01:19 |
-| v2 imports | `rg -n '"encoding/json/(v2\|jsontext)"\|jsontext\.' --glob '*.go' cmd internal pkg examples \| grep -v _test.go` | no non-test match | 12-11 ≈01:20 |
-| Modules | `go mod tidy -diff`, `go mod verify` | empty, "all modules verified" | 12-11 ≈00:45 |
-| Nix daemon build | `nix build .#visionreviewd --no-link` | green with the restored `vendorHash.nix` | 12-11 ≈01:05 |
-| Vulnerabilities | `go run golang.org/x/vuln/cmd/govulncheck@latest ./...` | 4 reachable, all standard library, all fixed in go1.27.5 | 12-11 ≈01:25 |
-| CI | `gh run list --limit 14` | last run is a failure on `d470d54`; nothing newer | 12-11 01:16 |
-| Scheduled guard | `gh run list --workflow scheduled-jsonv2-guard.yml` | failure on all 6 listed runs | 12-11 01:16 |
-| Pull requests | `gh pr list`, `gh pr diff 14` | one open PR, #14 (Dependabot), red | 12-11 01:22 |
+| Check            | Command                                                                                                          | Result                                                   | When                  |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | --------------------- |
+| Build, vet       | `go build ./... && go vet ./...`                                                                                 | exit 0                                                   | 12-11 ≈01:20          |
+| Format           | `gofmt -l .`                                                                                                     | empty                                                    | 12-11 ≈01:20          |
+| Tests            | `go test ./...`                                                                                                  | 9/9 `ok`                                                 | 12-11 ≈01:20          |
+| Race suite       | `go test -race ./...`                                                                                            | 9/9 `ok`                                                 | 12-11 ≈00:48 to 00:57 |
+| Lint             | `golangci-lint run ./...`                                                                                        | 0 issues                                                 | 12-11 ≈01:19          |
+| v2 imports       | `rg -n '"encoding/json/(v2\|jsontext)"\|jsontext\.' --glob '*.go' cmd internal pkg examples \| grep -v _test.go` | no non-test match                                        | 12-11 ≈01:20          |
+| Modules          | `go mod tidy -diff`, `go mod verify`                                                                             | empty, "all modules verified"                            | 12-11 ≈00:45          |
+| Nix daemon build | `nix build .#visionreviewd --no-link`                                                                            | green with the restored `vendorHash.nix`                 | 12-11 ≈01:05          |
+| Vulnerabilities  | `go run golang.org/x/vuln/cmd/govulncheck@latest ./...`                                                          | 4 reachable, all standard library, all fixed in go1.27.5 | 12-11 ≈01:25          |
+| CI               | `gh run list --limit 14`                                                                                         | last run is a failure on `d470d54`; nothing newer        | 12-11 01:16           |
+| Scheduled guard  | `gh run list --workflow scheduled-jsonv2-guard.yml`                                                              | failure on all 6 listed runs                             | 12-11 01:16           |
+| Pull requests    | `gh pr list`, `gh pr diff 14`                                                                                    | one open PR, #14 (Dependabot), red                       | 12-11 01:22           |
 
 **Not verified here:**
 
@@ -48,18 +48,18 @@ after `ba20a9c` are docs plus two files changed by another writer):
 
 ## What happened, in order
 
-| Time (CET) | Commit | What |
-| --- | --- | --- |
-| 12-10 22:12 | `2be51bb` | `flake.lock` changed and committed by another writer, minutes into the session |
-| 12-10 22:43 | `bfd7064`, `1a902b7`, `d470d54` | 13 Go files restored to their pre-migration state (tenth json/v2 recurrence) |
-| 12-10 22:47 | | test run showing the golden-journal failure |
-| 12-11 00:43 | `f06d53b` | `go.mod`, `go.sum`, `vendorHash.nix` pinned back |
-| 12-11 00:43 | `8f44e4b` | `openConfiguredPipeline` refactor, intermediate |
-| 12-11 00:47 | `dd80f7a` | refactor, final |
-| 12-11 01:14 | `a0ec3ae`, `ba20a9c` | CHANGELOG, TODO list, AGENTS.md |
-| 12-11 01:29 | `c193958` | `scripts/review-fleet.sh` changed by another writer |
-| 12-11 01:37 | `c630af1` | `nixos/visionreviewd.nix` comment changed by another writer |
-| 12-11 01:37 | `0bb02fb` | my corrections to my own AGENTS.md and CHANGELOG claims |
+| Time (CET)  | Commit                          | What                                                                           |
+| ----------- | ------------------------------- | ------------------------------------------------------------------------------ |
+| 12-10 22:12 | `2be51bb`                       | `flake.lock` changed and committed by another writer, minutes into the session |
+| 12-10 22:43 | `bfd7064`, `1a902b7`, `d470d54` | 13 Go files restored to their pre-migration state (tenth json/v2 recurrence)   |
+| 12-10 22:47 |                                 | test run showing the golden-journal failure                                    |
+| 12-11 00:43 | `f06d53b`                       | `go.mod`, `go.sum`, `vendorHash.nix` pinned back                               |
+| 12-11 00:43 | `8f44e4b`                       | `openConfiguredPipeline` refactor, intermediate                                |
+| 12-11 00:47 | `dd80f7a`                       | refactor, final                                                                |
+| 12-11 01:14 | `a0ec3ae`, `ba20a9c`            | CHANGELOG, TODO list, AGENTS.md                                                |
+| 12-11 01:29 | `c193958`                       | `scripts/review-fleet.sh` changed by another writer                            |
+| 12-11 01:37 | `c630af1`                       | `nixos/visionreviewd.nix` comment changed by another writer                    |
+| 12-11 01:37 | `0bb02fb`                       | my corrections to my own AGENTS.md and CHANGELOG claims                        |
 
 About 1 h 50 min passed between the 22:47 test run and the 00:40 pin-back,
 across three tool calls. I did not investigate the cause.
@@ -92,13 +92,13 @@ across three tool calls. I did not investigate the cause.
 4. **Five stale TODO items removed** from `TODO_LIST.md`, each with its
    provenance:
 
-   | Item | Already done by |
-   | --- | --- |
-   | `openConfiguredPipeline` result struct | this session, item 3 |
-   | KNOWN_BROKEN escalation timer | `d78aacb`, 2026-09-20 (`KNOWN_ESCALATE_DAYS=7`) |
-   | Score-trend digest in fleet-review log | `3331f4c`, 2026-09-20 |
-   | Commit `family-redeploy.sh` | `fb8dff2`, 2026-09-19 |
-   | Direct table test for `defaultIDs` | `d8c445c`, 2026-10-31 |
+   | Item                                   | Already done by                                 |
+   | -------------------------------------- | ----------------------------------------------- |
+   | `openConfiguredPipeline` result struct | this session, item 3                            |
+   | KNOWN_BROKEN escalation timer          | `d78aacb`, 2026-09-20 (`KNOWN_ESCALATE_DAYS=7`) |
+   | Score-trend digest in fleet-review log | `3331f4c`, 2026-09-20                           |
+   | Commit `family-redeploy.sh`            | `fb8dff2`, 2026-09-19                           |
+   | Direct table test for `defaultIDs`     | `d8c445c`, 2026-10-31                           |
 
    Two capture items were reworded because `scripts/cdp-shoot.py` already has
    both modes, and a broken code fence in the bump-template item was fixed.
@@ -264,53 +264,53 @@ Nothing in this list was touched. All are open in `TODO_LIST.md`.
 "NEW" means the item is not in `TODO_LIST.md` yet. Items beyond 25 are
 candidates, not commitments.
 
-| # | Task | Impact | Effort | Category | Source |
-| --- | --- | --- | --- | --- | --- |
-| 1 | Bump the Go directive and the nix toolchain to 1.27.5 and `golang.org/x/net` to v0.64.0; clears the 4 reachable advisories | Critical | M | Security | NEW |
-| 2 | Push or wait for the daemon to push, then confirm CI is green on the repaired tree | Critical | S | Quality | NEW |
-| 3 | Route a red `scheduled-jsonv2-guard.yml` run to a notification | Critical | S | Quality | NEW |
-| 4 | Decide and build the auto-commit daemon commit gate | Critical | L | Quality | TODO_LIST (Q1) |
-| 5 | Evaluate a minimal go-cqrs-lite pin-back: keep every bumped module except `id`, if module resolution allows | High | M | Dependency | NEW |
-| 6 | Close or ignore Dependabot PR #14 per the documented pins; add ignore rules with reasons | High | S | Dependency | NEW |
-| 7 | Move both lint pins to v2.15.0 in one commit and update AGENTS.md | High | S | Quality | NEW |
-| 8 | Run the remaining matrix steps on the final tree (`nix flake check`, flake test and lint apps, library build, `GOEXPERIMENT=none` assertion) and refresh the "latest full-green run" paragraph | High | M | Quality | NEW |
-| 9 | Identify the tool that runs the jsonv2 migration and disable the analyzer at its source | High | S | Quality | TODO_LIST (Q2) |
-| 10 | Restart the LSP and confirm the false warnings on `commands.go` are gone | Low | S | Cleanup | NEW |
-| 11 | Harvest the NEW items above into `TODO_LIST.md` and merge the duplicate gate entries | Medium | S | Documentation | NEW |
-| 12 | Run the first `visionreviewd once` pass for DiscordSync once llama-server is up | High | M | Feature | TODO_LIST |
-| 13 | Finish the evo-x2 SystemNix enablement (push, lock, deploy, verify) | High | M | Ops | TODO_LIST |
-| 14 | Run `scripts/cdp-shoot.py` over all homes and review the full-page captures | Medium | M | Feature | TODO_LIST |
-| 15 | Run `scripts/cdp-shoot.py --mode dark` and triage broken sites | Medium | M | Feature | TODO_LIST |
-| 16 | Run `scripts/cdp-shoot.py --subpages` and review the docs pages | Medium | M | Feature | TODO_LIST |
-| 17 | Deploy the 9 template-family sites and re-run axe | Medium | M | Ops | TODO_LIST |
-| 18 | Attach the cmdguard domain in the Firebase console | Medium | S | Ops (you) | TODO_LIST |
-| 19 | Set the typespec-asyncapi CNAME and attach the domain | Medium | S | Ops (you) | TODO_LIST |
-| 20 | Run `sudo smartctl -a /dev/nvme1n1` and decide on the `/data` disk | Medium | S | Ops (you) | TODO_LIST |
-| 21 | Run the `--image-min-tokens 1024` A/B eval at the next llama restart | Medium | M | Feature | TODO_LIST |
-| 22 | Add the home-manager module for the two user timers | Medium | M | Ops | TODO_LIST |
-| 23 | Add an off-machine check for `site-monitor.sh` | Medium | S | Ops | TODO_LIST |
-| 24 | Wire a waybar widget to `site-monitor.sh --json` | Low | S | Feature | TODO_LIST |
-| 25 | Move the two late-recorded CHANGELOG entries into the 0.8.0 section, if you prefer dated sections | Low | S | Documentation | NEW |
-| 26 | Write the reusable bump-PR body template | Low | S | Documentation | TODO_LIST |
-| 27 | Measure Q4_K_M against Q8_0 on one corpus | Low | L | Feature | TODO_LIST |
-| 28 | Score calibration: 3 views × 3 samples, 3B against 8B | Low | L | Feature | TODO_LIST |
-| 29 | Benchmark llama-cpp-rocm against CPU when the GPU is free | Low | M | Feature | TODO_LIST |
-| 30 | Adopt `family-a11y-guard.sh` in one pilot repo's CI | Medium | S | Quality | TODO_LIST |
-| 31 | Hero-copy staleness pass across the fleet | Low | M | Content | TODO_LIST |
-| 32 | Fix heading order on the learnings docs subpages | Low | S | Content | TODO_LIST |
-| 33 | Decide the templ-components site vet gate | Low | S | Decision | TODO_LIST |
-| 34 | Decide the learnings CI workflow (re-enable or delete) | Low | S | Decision | TODO_LIST |
-| 35 | Clean up `typespec-asyncapi website/video/` | Low | S | Cleanup | TODO_LIST |
-| 36 | Re-check the report-only CSPs after the og and meta changes | Medium | S | Quality | TODO_LIST |
-| 37 | Audit the auditlog site's canonical URL and sitemap | Low | S | Content | TODO_LIST |
-| 38 | Triage the dark-mode coverage gaps (cmdguard and the rest) | Low | M | Feature | TODO_LIST |
-| 39 | Decide the go-cqrs-lite release cadence | Medium | S | Decision | TODO_LIST |
-| 40 | Decide the 0.x `--latest` and prerelease policy | Low | S | Decision | TODO_LIST |
-| 41 | Move the fleet items to the repos that own them | Low | S | Documentation | NEW |
-| 42 | Re-check the "push policy" TODO item: this repo's master is pushed by the daemon, so the item is stale here | Low | S | Documentation | NEW |
-| 43 | Take the session-start checklist into crush-config as a hook reminder | Medium | S | Quality | NEW |
-| 44 | Add the cross-project lesson (daemon commits work in progress, silent scheduled alarms) to `references/lessons.md` in crush-config | Low | S | Documentation | NEW |
-| 45 | Check that `vision-stack-up.sh` accepts `--port`, which `c193958` now passes | Medium | S | Bug (not mine) | NEW |
+| #  | Task                                                                                                                                                                                           | Impact   | Effort | Category       | Source         |
+| -- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------ | -------------- | -------------- |
+| 1  | Bump the Go directive and the nix toolchain to 1.27.5 and `golang.org/x/net` to v0.64.0; clears the 4 reachable advisories                                                                     | Critical | M      | Security       | NEW            |
+| 2  | Push or wait for the daemon to push, then confirm CI is green on the repaired tree                                                                                                             | Critical | S      | Quality        | NEW            |
+| 3  | Route a red `scheduled-jsonv2-guard.yml` run to a notification                                                                                                                                 | Critical | S      | Quality        | NEW            |
+| 4  | Decide and build the auto-commit daemon commit gate                                                                                                                                            | Critical | L      | Quality        | TODO_LIST (Q1) |
+| 5  | Evaluate a minimal go-cqrs-lite pin-back: keep every bumped module except `id`, if module resolution allows                                                                                    | High     | M      | Dependency     | NEW            |
+| 6  | Close or ignore Dependabot PR #14 per the documented pins; add ignore rules with reasons                                                                                                       | High     | S      | Dependency     | NEW            |
+| 7  | Move both lint pins to v2.15.0 in one commit and update AGENTS.md                                                                                                                              | High     | S      | Quality        | NEW            |
+| 8  | Run the remaining matrix steps on the final tree (`nix flake check`, flake test and lint apps, library build, `GOEXPERIMENT=none` assertion) and refresh the "latest full-green run" paragraph | High     | M      | Quality        | NEW            |
+| 9  | Identify the tool that runs the jsonv2 migration and disable the analyzer at its source                                                                                                        | High     | S      | Quality        | TODO_LIST (Q2) |
+| 10 | Restart the LSP and confirm the false warnings on `commands.go` are gone                                                                                                                       | Low      | S      | Cleanup        | NEW            |
+| 11 | Harvest the NEW items above into `TODO_LIST.md` and merge the duplicate gate entries                                                                                                           | Medium   | S      | Documentation  | NEW            |
+| 12 | Run the first `visionreviewd once` pass for DiscordSync once llama-server is up                                                                                                                | High     | M      | Feature        | TODO_LIST      |
+| 13 | Finish the evo-x2 SystemNix enablement (push, lock, deploy, verify)                                                                                                                            | High     | M      | Ops            | TODO_LIST      |
+| 14 | Run `scripts/cdp-shoot.py` over all homes and review the full-page captures                                                                                                                    | Medium   | M      | Feature        | TODO_LIST      |
+| 15 | Run `scripts/cdp-shoot.py --mode dark` and triage broken sites                                                                                                                                 | Medium   | M      | Feature        | TODO_LIST      |
+| 16 | Run `scripts/cdp-shoot.py --subpages` and review the docs pages                                                                                                                                | Medium   | M      | Feature        | TODO_LIST      |
+| 17 | Deploy the 9 template-family sites and re-run axe                                                                                                                                              | Medium   | M      | Ops            | TODO_LIST      |
+| 18 | Attach the cmdguard domain in the Firebase console                                                                                                                                             | Medium   | S      | Ops (you)      | TODO_LIST      |
+| 19 | Set the typespec-asyncapi CNAME and attach the domain                                                                                                                                          | Medium   | S      | Ops (you)      | TODO_LIST      |
+| 20 | Run `sudo smartctl -a /dev/nvme1n1` and decide on the `/data` disk                                                                                                                             | Medium   | S      | Ops (you)      | TODO_LIST      |
+| 21 | Run the `--image-min-tokens 1024` A/B eval at the next llama restart                                                                                                                           | Medium   | M      | Feature        | TODO_LIST      |
+| 22 | Add the home-manager module for the two user timers                                                                                                                                            | Medium   | M      | Ops            | TODO_LIST      |
+| 23 | Add an off-machine check for `site-monitor.sh`                                                                                                                                                 | Medium   | S      | Ops            | TODO_LIST      |
+| 24 | Wire a waybar widget to `site-monitor.sh --json`                                                                                                                                               | Low      | S      | Feature        | TODO_LIST      |
+| 25 | Move the two late-recorded CHANGELOG entries into the 0.8.0 section, if you prefer dated sections                                                                                              | Low      | S      | Documentation  | NEW            |
+| 26 | Write the reusable bump-PR body template                                                                                                                                                       | Low      | S      | Documentation  | TODO_LIST      |
+| 27 | Measure Q4_K_M against Q8_0 on one corpus                                                                                                                                                      | Low      | L      | Feature        | TODO_LIST      |
+| 28 | Score calibration: 3 views × 3 samples, 3B against 8B                                                                                                                                          | Low      | L      | Feature        | TODO_LIST      |
+| 29 | Benchmark llama-cpp-rocm against CPU when the GPU is free                                                                                                                                      | Low      | M      | Feature        | TODO_LIST      |
+| 30 | Adopt `family-a11y-guard.sh` in one pilot repo's CI                                                                                                                                            | Medium   | S      | Quality        | TODO_LIST      |
+| 31 | Hero-copy staleness pass across the fleet                                                                                                                                                      | Low      | M      | Content        | TODO_LIST      |
+| 32 | Fix heading order on the learnings docs subpages                                                                                                                                               | Low      | S      | Content        | TODO_LIST      |
+| 33 | Decide the templ-components site vet gate                                                                                                                                                      | Low      | S      | Decision       | TODO_LIST      |
+| 34 | Decide the learnings CI workflow (re-enable or delete)                                                                                                                                         | Low      | S      | Decision       | TODO_LIST      |
+| 35 | Clean up `typespec-asyncapi website/video/`                                                                                                                                                    | Low      | S      | Cleanup        | TODO_LIST      |
+| 36 | Re-check the report-only CSPs after the og and meta changes                                                                                                                                    | Medium   | S      | Quality        | TODO_LIST      |
+| 37 | Audit the auditlog site's canonical URL and sitemap                                                                                                                                            | Low      | S      | Content        | TODO_LIST      |
+| 38 | Triage the dark-mode coverage gaps (cmdguard and the rest)                                                                                                                                     | Low      | M      | Feature        | TODO_LIST      |
+| 39 | Decide the go-cqrs-lite release cadence                                                                                                                                                        | Medium   | S      | Decision       | TODO_LIST      |
+| 40 | Decide the 0.x `--latest` and prerelease policy                                                                                                                                                | Low      | S      | Decision       | TODO_LIST      |
+| 41 | Move the fleet items to the repos that own them                                                                                                                                                | Low      | S      | Documentation  | NEW            |
+| 42 | Re-check the "push policy" TODO item: this repo's master is pushed by the daemon, so the item is stale here                                                                                    | Low      | S      | Documentation  | NEW            |
+| 43 | Take the session-start checklist into crush-config as a hook reminder                                                                                                                          | Medium   | S      | Quality        | NEW            |
+| 44 | Add the cross-project lesson (daemon commits work in progress, silent scheduled alarms) to `references/lessons.md` in crush-config                                                             | Low      | S      | Documentation  | NEW            |
+| 45 | Check that `vision-stack-up.sh` accepts `--port`, which `c193958` now passes                                                                                                                   | Medium   | S      | Bug (not mine) | NEW            |
 
 ## g) Questions I cannot answer myself
 
