@@ -9,10 +9,13 @@
 # Usage: scripts/vision-stack-up.sh [--port 8390] [--wait 900]
 # Default wait is 900 s: the 8B model cold-reloads from the degraded /data NVMe
 # in ~13 min (measured 2026-09-19); 120 s aborted the first monthly cycle.
+# --no-spawn never starts a server; it only polls /health and exits 1 on timeout,
+# for managed endpoints (e.g. the socket-activated systemd service on 8128).
 set -u
 
 PORT=8390
 WAIT=900
+NO_SPAWN=0
 MODEL_SNAP="${VISION_MODEL_SNAP:-/data/ai/cache/huggingface/hub/models--GitMyLo--nsfwcaption-qwen3-vl-8b-v3-gguf/snapshots/eb52b76411f34ea197558ec03eb15b2814d1b0c2}"
 LLAMA_SERVER="${VISION_LLAMA_SERVER:-llama-server}"
 
@@ -25,6 +28,10 @@ while [ $# -gt 0 ]; do
 	--wait)
 		WAIT="$2"
 		shift 2
+		;;
+	--no-spawn)
+		NO_SPAWN=1
+		shift
 		;;
 	*)
 		echo "unknown arg: $1" >&2
@@ -45,6 +52,38 @@ except Exception:
     sys.exit(1)
 PYEOF
 }
+
+# healthy_timeout N: like healthy() but with a configurable request timeout
+# (default 5 s); the no-spawn wait loop below uses 15 s.
+healthy_timeout() {
+	local t="${1:-5}"
+	python3 - "$PORT" "$t" <<'PYEOF'
+import http.client, sys
+try:
+    c = http.client.HTTPConnection("127.0.0.1", int(sys.argv[1]), timeout=int(sys.argv[2]))
+    c.request("GET", "/health")
+    r = c.getresponse()
+    sys.exit(0 if r.status == 200 else 1)
+except Exception:
+    sys.exit(1)
+PYEOF
+}
+
+# --no-spawn: managed endpoint mode; poll only, never start anything here.
+if [ "$NO_SPAWN" = "1" ]; then
+	start=$(date +%s)
+	deadline=$(($(date +%s) + WAIT))
+	until healthy_timeout 15; do
+		now=$(date +%s)
+		[ "$now" -ge "$deadline" ] && {
+			echo "endpoint :$PORT not healthy after ${WAIT}s; not starting a server (managed endpoint)" >&2
+			exit 1
+		}
+		sleep "$((now + 5 < deadline ? 5 : deadline - now))"
+	done
+	echo "vision stack healthy on :$PORT (waited $(($(date +%s) - start))s)"
+	exit 0
+fi
 
 if healthy; then
 	echo "vision stack already healthy on :$PORT"
