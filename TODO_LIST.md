@@ -30,7 +30,7 @@ CHANGELOG `[Unreleased]` — only genuinely open work is listed here).
 - [ ] **Auto-commit daemon commit gate (⛔ g2 unanswered)** — wrap the
       daemon's commit step with the tree grep + pinned lint, refuse-to-commit
       on findings (plan WP-03, micro-tasks 3.1–3.5). Highest-leverage open
-      item: closes the production path all seven recurrences used. Needs
+      item: closes the production path all ten recurrences used. Needs
       Lars's infra decision (in-place gate vs branch/PR flow) first.
 - [ ] **Restore full no-jsonv2 SDK scope when the blocker clears** — the
       json-v1 watchdog CI job goes RED with "blocker is GONE" when
@@ -38,11 +38,6 @@ CHANGELOG `[Unreleased]` — only genuinely open work is listed here).
       widen the job back to the full SDK subset (build/vet/test
       `./pkg/... ./cmd/vision/... ./internal/{catalog,cli,visionutil}/...
       ./examples/...`) and update the AGENTS.md dual-json bullet.
-- [ ] **`openConfiguredPipeline` result struct** — the 5-value return in
-      `cmd/visionreviewd/commands.go` wants a small struct (config,
-      pipeline, store) + call-site updates (plan WP-22.3; skipped
-      deliberately during the concurrent gate-config refactor — churn
-      exceeded value that hour).
 - [ ] **Quant measurement for the review model** — measure score variance
       and review quality of Q4_K_M vs the default Q8_0 on one fleet corpus
       before considering a smaller default (context:
@@ -55,10 +50,6 @@ Harvested from the 2026-09-19 fleet follow-up execution
 (`emeet-pixyd/docs/planning/2026-09-19_15-33_website-vision-review-followup-pareto-plan.md`,
 status: `emeet-pixyd/docs/status/2026-09-19_20-14_website-fleet-followup-execution.md`).
 
-- [ ] **KNOWN_BROKEN escalation timer** — `site-monitor.sh` tracks
-      cmdguard.lars.software / typespec-asyncapi.lars.software as KNOWN
-      (no alert, ever). Escalate (alert) once an entry has been KNOWN for
-      > 7 days so "known" cannot mean "forever".
 - [ ] **Off-machine monitor vantage** — site-monitor runs on the box whose
       /data disk is failing and alerts via notify-send (desktop-only). Add
       one external check (uptime push or second host) so fleet-down is
@@ -69,20 +60,17 @@ status: `emeet-pixyd/docs/status/2026-09-19_20-14_website-fleet-followup-executi
       the install canonical and wipe-proof.
 - [ ] **`site-monitor.sh --json` consumer** — the flag exists; wire a
       waybar/status widget to it.
-- [ ] **Score-trend digest in fleet-review log** — after each cycle, append
-      INDEX deltas vs the previous cycle (the data is in the reviews dir;
-      review-fleet.sh currently prints per-project scores only).
-- [ ] **Commit `family-redeploy.sh`** — the /tmp rebuild+redeploy loop went
-      14/16 first-try on the family fixes; promote it into `scripts/` with
-      the coverage-diff guard from the a11y sweep lesson.
 
 ## Website fleet — review depth (Wave 4 tails)
 
-- [ ] **Full-page captures** — shoot script uses viewport-only shots; add
-      CDP `captureBeyondViewport` mode, re-capture, re-review (models score
-      above-the-fold only today).
-- [ ] **Dark-mode capture pass** — chromium `prefers-color-scheme=dark`
-      emulation for all 17 homes; triage sites that break in dark mode.
+- [ ] **Full-page captures** — the capture tool exists
+      (`scripts/cdp-shoot.py`, CDP `captureBeyondViewport`, writes
+      `Home--<mode>--<viewport>.png`); the open part is running it over all
+      homes and reviewing the results (models score above-the-fold only
+      today).
+- [ ] **Dark-mode capture pass** — `scripts/cdp-shoot.py --mode dark`
+      emulates `prefers-color-scheme=dark`; run it for all 17 homes and
+      triage the sites that break in dark mode.
 - [ ] **Docs-subpage capture + review** — enumerate each site's
       docs/getting-started pages, capture, review; the a11y audit covered
       home pages only.
@@ -220,10 +208,6 @@ support". Remaining open items:
       gate (tree-wide v2-grep + pinned lint before each commit) is owner
       infrastructure (PMA). Recommendation on record in
       `docs/planning/2026-10-31_18-15_pareto-trust-resilience-fleet.md` D2.
-- [ ] **Direct table test for `defaultIDs`** — extracted in the 2026-09-22
-      dedup round 3; covered only transitively (Compile + Generate BDD).
-      10-line table: both empty / one empty / neither
-      (`pkg/vision/a2ui/surface.go`).
 - [ ] **go-cqrs-lite asks (filed 2026-09-07)** — #22 (bbolt
       `OpenWith(ReadOnly)` always fails) and #23 (missing `serializableEvent`
       golden/contract test) are filed; a per-module CHANGELOG request was
