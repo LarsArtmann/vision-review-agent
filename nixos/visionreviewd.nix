@@ -109,7 +109,11 @@ in
 
         NoNewPrivileges = true;
         ProtectSystem = "strict";
-        # "read-only" (not "true") so a config file under /home stays readable.
+        # "read-only" (not "true"): /home stays visible to the unit. Whether
+        # a file under /home is readable is decided by its permission bits,
+        # and a DynamicUser has no group in the owner's home, so a 0700 home
+        # hides everything below it. Inputs under /home need a bind mount
+        # (BindReadOnlyPaths=) or a unit in the user's own manager.
         ProtectHome = "read-only";
         PrivateTmp = true;
         PrivateDevices = true;
