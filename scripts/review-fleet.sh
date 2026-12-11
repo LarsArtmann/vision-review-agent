@@ -10,6 +10,7 @@
 # VISIONREVIEWD_BIN overrides the visionreviewd binary path (the NixOS timer
 # sets it to the store binary); when unset the repo build is freshness-checked.
 # The model server port is derived from baseUrl in websites.json (default 8390).
+# VISION_STACK_MANAGED=1 (set by the timer) passes --no-spawn to vision-stack-up.sh.
 # Designed for the fleet-review.timer systemd user timer; safe to run manually.
 set -u
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -18,6 +19,7 @@ mkdir -p "$STATE_DIR"
 LOG="$STATE_DIR/fleet-review.log"
 BIN="${VISIONREVIEWD_BIN:-$HOME/projects/vision-review-agent/visionreviewd}"
 CFG="$HOME/.config/visionreviewd/websites.json"
+JQ="$(command -v jq || echo /run/current-system/sw/bin/jq)"
 MAX_LOAD="${FLEET_MAX_LOAD:-10}"
 CANARY_LIMIT="${FLEET_CANARY_SECS:-45}"
 START_TS=$SECONDS
@@ -68,11 +70,24 @@ if [ -z "${VISIONREVIEWD_BIN:-}" ]; then
 	fi
 fi
 
-# 0c. canary: one 1-token completion measures queue latency; if the server
-#     cannot even start responding, the pass would burn 12-minute timeouts.
+# 0c. model server: wait for the VL endpoint BEFORE the canary; on this host
+#     it is socket-activated and demand-loaded, so the first request pays the
+#     model load and would otherwise time the canary out.
 #     the port comes from baseUrl in the config; 8390 is the fallback.
-port=$(/run/current-system/sw/bin/jq -r '.baseUrl' "$CFG" 2>/dev/null | sed -n 's|^https\?://[^:/]*:\([0-9][0-9]*\)/.*$|\1|p')
+port=$("$JQ" -r '.baseUrl' "$CFG" 2>/dev/null | sed -n 's|^https\{0,1\}://[^:/]*:\([0-9][0-9]*\)\(/.*\)\{0,1\}$|\1|p')
 case "$port" in '' | *[!0-9]*) port=8390 ;; esac
+stack_args=(--port "$port")
+if [ "${VISION_STACK_MANAGED:-0}" = "1" ]; then
+	stack_args+=(--no-spawn)
+fi
+"$SCRIPT_DIR/vision-stack-up.sh" "${stack_args[@]}" >>"$LOG" 2>&1 || {
+	echo "$stamp vision stack DOWN - aborting" >>"$LOG"
+	notify "fleet-review: model server down" "cycle aborted, see $LOG" critical
+	exit 1
+}
+
+# 0d. canary: one 1-token completion measures queue latency; if the server
+#     cannot even start responding, the pass would burn 12-minute timeouts.
 canary_out=$(
 	python3 - "$CANARY_LIMIT" "$port" <<'PYEOF'
 import http.client, json, sys, time
@@ -101,13 +116,6 @@ if awk -v c="$canary_out" -v m="$CANARY_LIMIT" 'BEGIN{exit !(c>m)}'; then
 	exit 1
 fi
 echo "canary ok: ${canary_out}s" >>"$LOG"
-
-# 1. model server
-"$SCRIPT_DIR/vision-stack-up.sh" --port "$port" >>"$LOG" 2>&1 || {
-	echo "$stamp vision stack DOWN - aborting" >>"$LOG"
-	notify "fleet-review: model server down" "cycle aborted, see $LOG" critical
-	exit 1
-}
 
 # 2. capture (CDP full-page light+dark; supersedes the tall-viewport
 #    shoot-sites.sh, which is kept as a fallback for CDP breakage)
