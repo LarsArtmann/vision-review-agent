@@ -8,11 +8,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
-- Nothing yet.
+- **Fleet monitoring (shipped 2026-09-19/20, recorded late)** —
+  `scripts/site-monitor.sh` escalates a KNOWN-broken target with a critical
+  notification once it has been known for 7+ days (re-alerting daily), and
+  `scripts/review-fleet.sh` appends a per-site score-trend digest after each
+  cycle. `scripts/family-redeploy.sh` (rebuild + redeploy loop for the
+  template-family sites) is committed under `scripts/`.
+- **`defaultIDs` table test** — `pkg/vision/a2ui/defaultids_test.go` pins the
+  surface/catalog ID fallback rule at its unit (both empty / one empty /
+  neither), no longer only through the Compile and Generate suites.
 
 ### Changed
 
-- Nothing yet.
+- **`openConfiguredPipeline` returns a struct** — the daemon CLI helper that
+  opens the config, pipeline, and store now returns a small
+  `configuredPipeline` value plus an exit code instead of five positional
+  returns.
+- **Tenth json/v2 recurrence reverted (2026-12-10)** — auto-commit `fd57f48`
+  (2026-11-29 07:40, three hours after the ninth restoration) re-migrated 13
+  Go files to `encoding/json/v2` / `jsontext`, including the
+  `omitzero` flip on the daemon's retry config. All 13 were restored to
+  their pre-migration state after a full-diff audit; tree grep, guards, and
+  lint are green again.
+- **go-cqrs-lite family bump declined (2026-12-10)** — auto-commit `5600a8f`
+  (2026-12-08) moved id v4.6.2 to v4.7.6 and the sibling modules with it,
+  which makes the pinned golden journal load as an empty stream
+  (`TestGoldenJournalFixtureLoads` red). Pinned back to the recorded v4-era
+  set and `vendorHash.nix` to its matching value.
 
 ### Fixed
 
