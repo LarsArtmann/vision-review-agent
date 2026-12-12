@@ -67,6 +67,18 @@ for s in "${SITES[@]}"; do
 	fi
 done
 
+# Review what was deployed (options matrix 2026-12-11, decision 4b): the
+# capture + review cycle runs as the user's own systemd unit, never inline
+# here (it loads a model and can run for an hour). --no-block: this script
+# ends with the deploy verdict; the review reports in its own journal.
+if [ "${#deployed[@]}" -gt 0 ]; then
+	if systemctl --user start --no-block fleet-review.service 2>/dev/null; then
+		echo "### fleet-review.service started: capture + review of the fleet"
+	else
+		echo "### fleet-review.service NOT started (no user manager here?) - start it by hand: systemctl --user start fleet-review.service"
+	fi
+fi
+
 echo
 echo "built: ${#built[@]}  deployed: ${#deployed[@]}  failed: ${#failed[@]}"
 [ "${#failed[@]}" -eq 0 ]
